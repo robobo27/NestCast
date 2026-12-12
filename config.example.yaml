@@ -1,0 +1,45 @@
+server:
+  host: "0.0.0.0"
+  port: 8765
+  # Optional override for the LAN IPv4 advertised to the Nest Hub (auto-detected if null)
+  public_host: null
+
+nest_hub:
+  device_name: "Kitchen Display"
+  # Optional unicast IP list (required when running inside WSL2/Docker NAT where mDNS multicast doesn't cross)
+  known_hosts: []
+  poll_interval_seconds: 15
+  resume_delay_seconds: 60
+  heartbeat_timeout_seconds: 180
+  enabled: true
+  quiet_hours:
+    enabled: false
+    start: "23:00"
+    end: "06:30"
+
+target:
+  base_url: "http://desktop.local"
+  default_path: "/"
+  # Enable if desktop.local sends X-Frame-Options or CSP frame-ancestors blocking iframes
+  use_proxy: false
+  proxy_port: 8766
+  bookmarks:
+    - label: "Recipes"
+      path: "/recipes"
+    - label: "Home"
+      path: "/"
+
+spotify:
+  # Create an app at https://developer.spotify.com/dashboard
+  # Set Redirect URI to: http://127.0.0.1:8765/api/spotify/callback
+  # Leave client_id blank here if you set SPOTIFY_CLIENT_ID in .env instead
+  client_id: ""
+  client_secret: ""
+  redirect_uri: "http://127.0.0.1:8765/api/spotify/callback"
+  token_path: "data/spotify_tokens.json"
+  poll_interval_seconds: 5
+
+keepalive:
+  enabled: true
+  dummy_interval_seconds: 480
+  force_enable: false

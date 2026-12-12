@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NestCast Setup &amp; Status</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #121418;
+      color: #f3f5f8;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: #1b1f26;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 20px 24px;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+    button, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #2b323d;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.primary, a.btn.primary {
+      background: #1db954;
+      border-color: #1db954;
+      color: #000;
+    }
+    button.blue {
+      background: #4f8cff;
+      border-color: #4f8cff;
+    }
+    pre {
+      background: #101216;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+    code {
+      background: #101216;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .notice {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(29, 185, 84, 0.15);
+      border: 1px solid rgba(29, 185, 84, 0.45);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>NestCast Control Center</h1>
+      <p>Manage casting to your Nest Hub and link your Spotify account.</p>
+      <div id="connected-banner" class="notice hidden">Spotify connected successfully!</div>
+      <div class="row">
+        <a class="btn" href="/">Preview Nest Hub Shell (/)</a>
+        <button id="btn-refresh" type="button">Refresh Status</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Nest Hub Cast Supervisor</h2>
+      <div class="row">
+        <button id="btn-cast" class="blue" type="button">Cast Now</button>
+        <button id="btn-pause" type="button">Pause Auto-Cast</button>
+        <button id="btn-resume" type="button">Resume Auto-Cast</button>
+        <button id="btn-sleep" type="button">Sleep Display</button>
+        <button id="btn-wake" type="button">Wake Display</button>
+        <button id="btn-stop" type="button">Stop Cast App</button>
+      </div>
+      <pre id="status-json">Loading status...</pre>
+    </div>
+
+    <div class="card">
+      <h2>Spotify Web API (PKCE OAuth)</h2>
+      <p>
+        In your <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer" style="color:#1db954;">Spotify Developer Dashboard</a>,
+        set the Redirect URI to:
+        <code id="redirect-uri">http://127.0.0.1:8765/api/spotify/callback</code>
+        (Spotify blocks <code>localhost</code>; always use <code>127.0.0.1</code>).
+      </p>
+      <div class="row">
+        <button id="btn-spotify-connect" class="primary" type="button">Connect Spotify</button>
+        <button id="btn-spotify-disconnect" type="button">Disconnect Spotify</button>
+      </div>
+      <pre id="spotify-json">Loading Spotify status...</pre>
+    </div>
+  </div>
+
+  <script>
+    async function refresh() {
+      const [statusResp, spotifyResp] = await Promise.all([
+        fetch("/api/status"),
+        fetch("/api/spotify/status")
+      ]);
+      const status = await statusResp.json();
+      const spotify = await spotifyResp.json();
+      document.getElementById("status-json").textContent = JSON.stringify(status, null, 2);
+      document.getElementById("spotify-json").textContent = JSON.stringify(spotify, null, 2);
+      if (spotify.redirect_uri) {
+        document.getElementById("redirect-uri").textContent = spotify.redirect_uri;
+      }
+    }
+
+    async function postAction(url) {
+      await fetch(url, { method: "POST" });
+      await refresh();
+    }
+
+    document.getElementById("btn-refresh").addEventListener("click", refresh);
+    document.getElementById("btn-cast").addEventListener("click", () => postAction("/api/cast/start"));
+    document.getElementById("btn-pause").addEventListener("click", () => postAction("/api/cast/pause"));
+    document.getElementById("btn-resume").addEventListener("click", () => postAction("/api/cast/resume"));
+    document.getElementById("btn-sleep").addEventListener("click", () => postAction("/api/sleep"));
+    document.getElementById("btn-wake").addEventListener("click", () => postAction("/api/wake"));
+    document.getElementById("btn-stop").addEventListener("click", () => postAction("/api/cast/stop"));
+
+    document.getElementById("btn-spotify-connect").addEventListener("click", async () => {
+      const resp = await fetch("/api/spotify/auth-url");
+      const data = await resp.json();
+      if (!resp.ok) {
+        const msg =
+          (typeof data.detail === "string"
+            ? data.detail
+            : data.detail && data.detail.message) ||
+          "Configure spotify.client_id in config.yaml first.";
+        alert(msg);
+        return;
+      }
+      window.location.href = data.url;
+    });
+
+    document.getElementById("btn-spotify-disconnect").addEventListener("click", () => postAction("/api/spotify/disconnect"));
+
+    if (new URLSearchParams(window.location.search).get("spotify") === "connected") {
+      document.getElementById("connected-banner").classList.remove("hidden");
+    }
+
+    refresh();
+  </script>
+</body>
+</html>

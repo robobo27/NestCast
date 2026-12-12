@@ -1,0 +1,14 @@
+services:
+  nestcast:
+    build: .
+    container_name: nestcast
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-UTC}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
